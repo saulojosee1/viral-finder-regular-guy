@@ -1,0 +1,25 @@
+name: Viral Finder Regular Guide
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 11 * * *'
+permissions:
+  contents: read
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest -v test_radar
+      - run: python radar.py
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regular-guy-us
+          path: reports/
+          retention-days: 7

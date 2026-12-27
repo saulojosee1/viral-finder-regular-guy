@@ -1,0 +1,137 @@
+[
+  {
+    "id": "0",
+    "title": "How Skinny Guys Build Muscle Without a Gym",
+    "channel": "Exemplo 1",
+    "channelId": "0",
+    "topic": "Força e hipertrofia",
+    "tags": [
+      "Magros / iniciantes",
+      "Sem academia",
+      "Explicativo"
+    ],
+    "tier": "Validado",
+    "score": 91.4,
+    "views": 87000,
+    "subscribers": 3200,
+    "ratio": 27.19,
+    "avgVph": 737.3,
+    "fresh": false,
+    "ageSeconds": 424800,
+    "seconds": 628,
+    "published": "2026-12-22T15:57:07.994464+00:00",
+    "url": "#",
+    "query": "demo"
+  },
+  {
+    "id": "4",
+    "title": "Isometric Holds for Beginners",
+    "channel": "Exemplo 5",
+    "channelId": "4",
+    "topic": "Isometria",
+    "tags": [
+      "Magros / iniciantes"
+    ],
+    "tier": "Validado",
+    "score": 76.4,
+    "views": 18000,
+    "subscribers": 4200,
+    "ratio": 4.29,
+    "avgVph": 692.3,
+    "fresh": true,
+    "ageSeconds": 93600,
+    "seconds": 628,
+    "published": "2026-12-26T11:57:07.994464+00:00",
+    "url": "#",
+    "query": "demo"
+  },
+  {
+    "id": "1",
+    "title": "Why Tendon Training Makes You Stronger",
+    "channel": "Exemplo 2",
+    "channelId": "1",
+    "topic": "Tendões",
+    "tags": [
+      "Explicativo"
+    ],
+    "tier": "Emergente",
+    "score": 70.2,
+    "views": 7400,
+    "subscribers": 1800,
+    "ratio": 4.11,
+    "avgVph": 231.2,
+    "fresh": true,
+    "ageSeconds": 115200,
+    "seconds": 628,
+    "published": "2026-12-26T05:57:07.994464+00:00",
+    "url": "#",
+    "query": "demo"
+  },
+  {
+    "id": "3",
+    "title": "Your First Pull-Up at Home",
+    "channel": "Exemplo 4",
+    "channelId": "3",
+    "topic": "Calistenia",
+    "tags": [
+      "Magros / iniciantes",
+      "Sem academia"
+    ],
+    "tier": "Emergente",
+    "score": 70.2,
+    "views": 4200,
+    "subscribers": 900,
+    "ratio": 4.67,
+    "avgVph": 100.0,
+    "fresh": true,
+    "ageSeconds": 151200,
+    "seconds": 628,
+    "published": "2026-12-25T19:57:07.994464+00:00",
+    "url": "#",
+    "query": "demo"
+  },
+  {
+    "id": "5",
+    "title": "Build Grip Strength With No Equipment",
+    "channel": "Exemplo 6",
+    "channelId": "5",
+    "topic": "Pegada e antebraço",
+    "tags": [
+      "Sem academia"
+    ],
+    "tier": "Sinal inicial",
+    "score": 64.6,
+    "views": 1600,
+    "subscribers": 1100,
+    "ratio": 1.45,
+    "avgVph": 177.8,
+    "fresh": true,
+    "ageSeconds": 32400,
+    "seconds": 628,
+    "published": "2026-12-27T04:57:07.994464+00:00",
+    "url": "#",
+    "query": "demo"
+  },
+  {
+    "id": "2",
+    "title": "What Coffee Before a Workout Actually Does",
+    "channel": "Exemplo 3",
+    "channelId": "2",
+    "topic": "Hábitos e desempenho",
+    "tags": [
+      "Explicativo"
+    ],
+    "tier": "Validado",
+    "score": 64.3,
+    "views": 69000,
+    "subscribers": 4900,
+    "ratio": 14.08,
+    "avgVph": 507.4,
+    "fresh": false,
+    "ageSeconds": 489600,
+    "seconds": 628,
+    "published": "2026-12-21T21:57:07.994464+00:00",
+    "url": "#",
+    "query": "demo"
+  }
+]
