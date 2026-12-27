@@ -5,6 +5,7 @@ from datetime import datetime, timezone, timedelta
 from html import escape
 import json
 import math
+import time
 import os
 from pathlib import Path
 import re
@@ -112,31 +113,60 @@ def evaluate(v, ch, now, limit):
                 ratio=round(ratio,2) if subs else None, avgVph=round(views/age,1),
                 fresh=age < FRESH_HOURS, ageSeconds=int(age*3600), seconds=duration, published=sn["publishedAt"], url="https://youtu.be/"+v["id"])
 
+class SearchLimit(RuntimeError):
+    pass
+
 def api(resource, **params):
     req = Request("https://www.googleapis.com/youtube/v3/"+resource+"?"+urlencode(params),
                   headers={"X-Goog-Api-Key":os.environ["YOUTUBE_API_KEY"]})
-    try:
-        with urlopen(req,timeout=30) as r:
-            return json.load(r)["items"]
-    except HTTPError as err:
-        raise RuntimeError(f"YouTube {resource} HTTP {err.code}. Confira a chave, as restrições e a cota.") from None
+    for attempt in range(3):
+        try:
+            with urlopen(req,timeout=30) as r:
+                return json.load(r)["items"]
+        except HTTPError as err:
+            try:
+                error = json.load(err)["error"]
+                reason = (error.get("errors") or [{}])[0].get("reason") or error.get("status","")
+            except (ValueError, KeyError, TypeError, AttributeError):
+                reason = ""
+            if not re.fullmatch(r"[A-Za-z_]{1,60}",reason or ""):
+                reason = "unknown"
+            daily = reason in ("quotaExceeded","dailyLimitExceeded","dailyLimitExceededUnreg")
+            temporary = err.code in (429,500,502,503,504) or reason in ("rateLimitExceeded","userRateLimitExceeded")
+            wait = (err.headers or {}).get("Retry-After","")
+            delay = int(wait) if wait.isdigit() else 10 * (attempt+1)
+            message = f"YouTube {resource} HTTP {err.code} ({reason})"
+            if temporary and not daily and attempt < 2 and delay <= 90:
+                print(f"{message}. Nova tentativa em {delay}s.",flush=True)
+                time.sleep(delay)
+                continue
+            if resource=="search" and (daily or err.code==429 or reason in ("rateLimitExceeded","userRateLimitExceeded")):
+                raise SearchLimit(message + ". Confira os limites de busca do projeto no Google Cloud.") from None
+            raise RuntimeError(message) from None
 
 def batches(request, resource, ids, part):
     ids = list(dict.fromkeys(ids))
     for i in range(0,len(ids),50):
         yield from request(resource,part=part,id=",".join(ids[i:i+50]))
 
-def collect(now, limit, request=api, terms=QUERIES, durations=("medium","long")):
+def collect(now, limit, request=api, terms=QUERIES, durations=("medium","long"), notices=None):
     ids = {}
-    for days, order in [(MAX_DAYS,"viewCount"),(FRESH_HOURS/24,"relevance")]:
-        after = (now-timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
         for term in terms:
-            for duration in durations:
-                items = request("search",part="snippet",type="video",q=term,regionCode="US",
-                                relevanceLanguage="en",videoDuration=duration,order=order,
-                                publishedAfter=after,maxResults=50)
-                for item in items:
-                    ids.setdefault(item["id"]["videoId"],term)
+            for days, order in [(FRESH_HOURS/24,"relevance"),(MAX_DAYS,"viewCount")]:
+                after = (now-timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                for duration in durations:
+                    items = request("search",part="snippet",type="video",q=term,regionCode="US",
+                                    relevanceLanguage="en",videoDuration=duration,order=order,
+                                    publishedAfter=after,maxResults=50)
+                    for item in items:
+                        ids.setdefault(item["id"]["videoId"],term)
+    except SearchLimit as err:
+        if not ids:
+            raise
+        print(f"AVISO {err} Coleta parcial com {len(ids)} candidatos.")
+        if notices is not None:
+            notices.append("Coleta parcial · limite de buscas atingido")
     videos = [v for v in batches(request,"videos",ids,"snippet,statistics,contentDetails,liveStreamingDetails")
               if english(v["snippet"]) and classify(v["snippet"]["title"])]
     channels = {c["id"]:c for c in batches(request,"channels",
@@ -148,9 +178,11 @@ def collect(now, limit, request=api, terms=QUERIES, durations=("medium","long"))
             rows.append(dict(row,query=ids[v["id"]]))
     return sorted(rows,key=lambda r:(r["topic"] in TOPICS,r["score"],r["views"]),reverse=True)
 
-def render(rows, now, limit, demo):
+def render(rows, now, limit, demo, notices=None):
     stamp = now.strftime("%d/%m/%Y · %H:%M UTC")
     badges = "DEMONSTRAÇÃO • DADOS SIMULADOS" if demo else stamp
+    if notices:
+        badges += " · " + escape(" ".join(notices))
     topics = sorted({r['topic'] for r in rows})
     options = "".join(f'<option>{escape(t)}</option>' for t in topics)
     html = f"""<!doctype html><html lang="pt-BR"><meta charset="utf-8">
@@ -214,7 +246,7 @@ document.querySelectorAll('select').forEach(e=>e.onchange=update);
 update();
 </script></html>"""
 
-def save(rows, now, limit, demo=False):
+def save(rows, now, limit, demo=False, notices=None):
     root = Path("demo" if demo else "reports")
     root.mkdir(exist_ok=True)
     data = json.dumps(rows,ensure_ascii=False,indent=2)
@@ -225,7 +257,7 @@ def save(rows, now, limit, demo=False):
         for r in rows:
             cells = [" | ".join(x) if isinstance(x,list) else x for x in r.values()]
             writer.writerow(["'"+x if isinstance(x,str) and x.lstrip().startswith(("=","+","-","@")) else x for x in cells])
-    (root/"index.html").write_text(render(rows,now,limit,demo),encoding="utf-8")
+    (root/"index.html").write_text(render(rows,now,limit,demo,notices),encoding="utf-8")
     print(f"{len(rows)} vídeos em {root}/index.html")
 
 def example(now,limit):
@@ -256,9 +288,10 @@ if __name__=="__main__":
     if not args.demo and not os.getenv("YOUTUBE_API_KEY"):
         parser.error("Defina YOUTUBE_API_KEY ou use --demo para testar sem chave.")
     now=datetime.now(timezone.utc)
+    notices=[]
     try:
         rows=example(now,args.max_subs) if args.demo else collect(
-            now,args.max_subs,durations=("medium",) if args.compact else ("medium","long"))
+            now,args.max_subs,notices=notices,durations=("medium",) if args.compact else ("medium","long"))
     except (RuntimeError,OSError,ValueError) as err:
         raise SystemExit(f"Coleta interrompida. Relatório preservado. {err}")
-    save(rows,now,args.max_subs,args.demo)
+    save(rows,now,args.max_subs,args.demo,notices)

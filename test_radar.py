@@ -99,6 +99,20 @@ class Tests(unittest.TestCase):
         rows = radar.collect(NOW,50000,request,["strength"],durations=("medium",))
         self.assertEqual([r["id"] for r in rows], ["video"])
 
+    def test_partial(self):
+        notices=[]
+        def request(route, **params):
+            if route=="search":
+                if params["order"]=="viewCount":
+                    raise radar.SearchLimit("quotaExceeded")
+                return [{"id":{"videoId":"video"}}]
+            if route=="videos":
+                return [fixture()]
+            return [{"id":"ch","statistics":{"subscriberCount":"500"}}]
+        rows=radar.collect(NOW,50000,request,["strength"],notices=notices)
+        self.assertEqual(len(rows),1)
+        self.assertIn("Coleta parcial",radar.render(rows,NOW,50000,False,notices))
+
     def test_batch(self):
         sizes=[]
         def api(route,**opts):
