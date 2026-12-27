@@ -2,6 +2,10 @@ name: Viral Finder Regular Guide
 on:
   workflow_dispatch:
     inputs:
+      report_run:
+        description: "Republicar relatório existente pelo ID da execução (opcional, sem consultar o YouTube)"
+        type: string
+        required: false
       compact:
         description: "Economizar cota usando 32 buscas (4 a 20 minutos)"
         type: boolean
@@ -12,6 +16,7 @@ permissions:
   contents: read
 jobs:
   radar:
+    if: ${{ !inputs.report_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -28,3 +33,43 @@ jobs:
           name: regular-guy-us
           path: reports/
           retention-days: 7
+  deploy:
+    needs: radar
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          (needs.radar.result == 'success' || (needs.radar.result == 'skipped' && inputs.report_run != '')) }}
+    runs-on: ubuntu-latest
+    concurrency: pages
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: regular-guy-us
+          path: reports
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.report_run || github.run_id }}
+      - name: Conferir relatório
+        run: |
+          test -s reports/index.html
+          test -s reports/videos.csv
+          python - <<'PY'
+          import json
+          with open('reports/videos.json') as f:
+              rows = json.load(f)
+          print(len(rows), 'vídeos em', len({r['channelId'] for r in rows}), 'canais,', sum(r['fresh'] for r in rows), 'com menos de 72 horas')
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: reports
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - id: publish
+        uses: actions/deploy-pages@v4

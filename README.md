@@ -36,7 +36,7 @@ Use python radar.py --max-subs 20000 para reduzir o teto a 20 mil.
 Extraia o conteúdo na raiz de um repositório próprio, incluindo .github/workflows.
 Cadastre YOUTUBE_API_KEY nos secrets do Actions. Execute Viral Finder Regular Guide via Run workflow
 ou aguarde o agendamento de 11h35 UTC no branch padrão. Baixe o artefato regular-guy-us
-da execução. Ele fica disponível por até 7 dias. Nenhuma publicação automática no Pages.
+da execução. Ele fica disponível por até 7 dias. O job deploy publica o painel e seus dados no GitHub Pages. Para republicar sem nova coleta, informe o ID numérico da execução no campo report_run enquanto o artefato estiver disponível.
 Evite usar a mesma cota simultaneamente com o robô antigo sem conferir os limites do projeto.
 
 ## Critérios ajustáveis em radar.py
