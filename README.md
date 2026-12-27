@@ -66,3 +66,7 @@ Evite usar a mesma cota simultaneamente com o robô antigo sem conferir os limit
   Café, recuperação e nutrição complementares ficam após o núcleo na ordem padrão.
 - Antes de modelar um vídeo, compare o título, a miniatura e o histórico do canal.
   O indicador views/inscritos é uma aproximação, não um cálculo sobre a mediana dos vídeos.
+
+## Repetir a coleta no mesmo dia
+
+Marque Economizar cota na execução manual ou use `python radar.py --compact` para fazer 32 buscas na faixa medium (4 a 20 minutos). A execução diária continua com 64 buscas nas duas faixas. Itens sem duração válida são descartados individualmente.

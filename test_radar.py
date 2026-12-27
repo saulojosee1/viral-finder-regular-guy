@@ -81,6 +81,24 @@ class Tests(unittest.TestCase):
         rows[0]["title"]="<script>alert(1)</script>"
         self.assertIn("&lt;script&gt;",radar.render(rows,NOW,50000,False))
 
+    def test_missing_duration_does_not_abort_collection(self):
+        items = []
+        for i, details in enumerate([{}, None, {"duration":None}, {"duration":"invalid"}]):
+            video = fixture()
+            video.update(id=str(i), contentDetails=details)
+            items.append(video)
+        del items[1]["contentDetails"]
+        items.append(fixture())
+        def request(route, **params):
+            if route == "search":
+                self.assertEqual(params["videoDuration"], "medium")
+                return [{"id":{"videoId":v["id"]}} for v in items]
+            if route == "videos":
+                return items
+            return [{"id":"ch","statistics":{"subscriberCount":"500"}}]
+        rows = radar.collect(NOW,50000,request,["strength"],durations=("medium",))
+        self.assertEqual([r["id"] for r in rows], ["video"])
+
     def test_batch(self):
         sizes=[]
         def api(route,**opts):

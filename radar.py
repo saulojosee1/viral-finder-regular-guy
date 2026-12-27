@@ -72,6 +72,8 @@ def english(snippet):
     return not re.search(r"[\u0400-\u052f\u0600-\u06ff\u0900-\u097f\u3040-\u30ff\u4e00-\u9fff]|\b(?:como|para|entrenamiento|treino|ganar|ganhar|sin|sem|musculos|deutsch|aufbau|pour|avec|chez|kaise|hindi)\b", title)
 
 def seconds(iso):
+    if not isinstance(iso, str):
+        return 0
     m = re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", iso)
     return sum(int(n or 0)*k for n,k in zip(m.groups(),(3600,60,1))) if m else 0
 
@@ -80,7 +82,7 @@ def evaluate(v, ch, now, limit):
     if stats.get("hiddenSubscriberCount") or "subscriberCount" not in stats:
         return
     subs = int(stats["subscriberCount"])
-    duration = seconds(v["contentDetails"]["duration"])
+    duration = seconds((v.get("contentDetails") or {}).get("duration"))
     age = (now-datetime.fromisoformat(sn["publishedAt"].replace("Z","+00:00"))).total_seconds()/3600
     if subs > limit or duration < 240 or not 0 < age <= 24*MAX_DAYS or not english(sn):
         return
@@ -124,12 +126,12 @@ def batches(request, resource, ids, part):
     for i in range(0,len(ids),50):
         yield from request(resource,part=part,id=",".join(ids[i:i+50]))
 
-def collect(now, limit, request=api, terms=QUERIES):
+def collect(now, limit, request=api, terms=QUERIES, durations=("medium","long")):
     ids = {}
     for days, order in [(MAX_DAYS,"viewCount"),(FRESH_HOURS/24,"relevance")]:
         after = (now-timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
         for term in terms:
-            for duration in ("medium","long"):
+            for duration in durations:
                 items = request("search",part="snippet",type="video",q=term,regionCode="US",
                                 relevanceLanguage="en",videoDuration=duration,order=order,
                                 publishedAfter=after,maxResults=50)
@@ -247,6 +249,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-subs",type=int,default=50000)
     parser.add_argument("--demo",action="store_true")
+    parser.add_argument("--compact",action="store_true",help="Apenas a faixa medium do YouTube, 32 buscas")
     args=parser.parse_args()
     if args.max_subs < 1:
         parser.error("O limite de inscritos deve ser positivo.")
@@ -254,7 +257,8 @@ if __name__=="__main__":
         parser.error("Defina YOUTUBE_API_KEY ou use --demo para testar sem chave.")
     now=datetime.now(timezone.utc)
     try:
-        rows=(example if args.demo else collect)(now,args.max_subs)
+        rows=example(now,args.max_subs) if args.demo else collect(
+            now,args.max_subs,durations=("medium",) if args.compact else ("medium","long"))
     except (RuntimeError,OSError,ValueError) as err:
         raise SystemExit(f"Coleta interrompida. Relatório preservado. {err}")
     save(rows,now,args.max_subs,args.demo)

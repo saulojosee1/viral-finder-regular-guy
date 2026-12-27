@@ -1,6 +1,11 @@
 name: Viral Finder Regular Guide
 on:
   workflow_dispatch:
+    inputs:
+      compact:
+        description: "Economizar cota usando 32 buscas (4 a 20 minutos)"
+        type: boolean
+        default: false
   schedule:
     - cron: '35 11 * * *'
 permissions:
@@ -10,15 +15,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - run: python -m unittest -v test_radar
-      - run: python radar.py
+      - run: python radar.py ${{ inputs.compact && '--compact' || '' }}
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: regular-guy-us
           path: reports/
